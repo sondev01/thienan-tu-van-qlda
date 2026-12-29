@@ -1,0 +1,16 @@
+{
+  "name": "thienan-tu-van-qlda",
+  "owner": {
+    "name": "Đoàn Tư vấn Quản lý dự án"
+  },
+  "metadata": {
+    "description": "Skill theo vị trí của Đoàn Tư vấn Quản lý dự án: 5 skill nghiệp vụ và 1 skill ghi góp ý."
+  },
+  "plugins": [
+    {
+      "name": "thienan-tu-van-qlda",
+      "source": "./",
+      "description": "Skill theo vị trí của Đoàn Tư vấn Quản lý dự án: 5 skill nghiệp vụ và 1 skill ghi góp ý."
+    }
+  ]
+}

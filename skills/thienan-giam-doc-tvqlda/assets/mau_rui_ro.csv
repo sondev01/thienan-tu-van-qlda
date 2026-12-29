@@ -1,0 +1,7 @@
+ma,rui_ro,xac_suat,tac_dong_thap,tac_dong_kha_di,tac_dong_cao,bien_phap,phu_trach,han,loai
+RR-01,Do giá thép tăng có thể đội giá vốn (minh họa),40,300,600,1200,Chốt giá theo quý với hai nhà cung cấp,Trưởng phòng Vật tư,2027-01-20,
+RR-02,Do bàn giao mặt bằng chậm có thể kéo dài chi phí chung (minh họa),30,200,400,900,Gửi văn bản và lập kế hoạch thi công theo phân đoạn,Giám đốc dự án,2027-01-15,
+RR-03,Do thầu phụ thiếu người dịp Tết có thể trễ mốc (minh họa),50,100,250,500,,,,
+RR-04,Do hố đào sát nhà dân có thể gây lún nứt phải bồi thường (minh họa),10,500,2000,6000,Khảo sát hiện trạng và quan trắc; mua bảo hiểm,Chỉ huy trưởng,2027-01-10,
+RR-05,Phải thuê thêm bãi tập kết (minh họa),100,250,300,350,Ký hợp đồng thuê,Vật tư,2027-01-08,chac_chan
+RR-06,Do vách hố đào mất ổn định có thể sập gây chết người (minh họa),2,5000,10000,25000,Thiết kế chống vách được thẩm tra; quan trắc; ngưỡng dừng,Chỉ huy trưởng,2027-01-10,tach_rieng

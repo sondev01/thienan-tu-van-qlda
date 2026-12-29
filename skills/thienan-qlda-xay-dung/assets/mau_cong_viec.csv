@@ -1,0 +1,10 @@
+ma,ten,thoi_gian,truoc,nhan_cong
+KC,Khởi công,0,,
+A1,Đào móng,6,KC,8
+A2,Bê tông lót,2,A1,6
+A3,Cốt thép và ván khuôn móng,8,A2,15
+A4,Đổ bê tông móng,1,A3,20
+A5,Lấp đất móng,4,A4 FS+3,8
+B1,Cột tầng 1,5,A4 FS+1,12
+B2,Dầm sàn tầng 2,10,B1;A5 SS+2,20
+HT,Hoàn thành phần thô đợt 1,0,B2,
