@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tính tiến độ theo phương pháp đường găng (CPM), xuất Excel có sơ đồ ngang.
 
-python tien_do_cpm.py cong_viec.csv --bat-dau 2027-01-04 --ngay-tuan 6 --nghi le.txt -o tien_do.xlsx
+python tien_do_cpm.py cong_viec.csv --bat-dau 2027-01-04 --ngay-tuan 6 --nghi le.txt --han 2027-06-30 --toi-da-nguoi 40 -o tien_do.xlsx
+--han: ngày hoàn thành theo hợp đồng, công cụ báo trễ, số ngày phải rút, ngày khởi công muộn nhất. --toi-da-nguoi: báo các ngày vượt số người.
 Cột: ma, ten, thoi_gian, truoc   (tùy chọn: nhan_cong)
   thoi_gian: số ngày LÀM VIỆC; 0 là mốc.
   truoc: các việc đi trước, cách nhau dấu chấm phẩy: A;B FS+2;C SS+3;D FF-1  (mặc định FS)
@@ -135,6 +136,8 @@ def main():
     p.add_argument("--ngay-tuan", type=int, choices=[5, 6, 7], default=6, help="số ngày làm mỗi tuần tính từ thứ Hai")
     p.add_argument("--nghi", help="tệp ngày nghỉ lễ, Tết")
     p.add_argument("--han", help="ngày phải hoàn thành theo hợp đồng")
+    p.add_argument("--toi-da-nguoi", type=float, help="số nhân công tối đa bố trí được")
+    p.add_argument("--tieu-de", default="TIẾN ĐỘ THI CÔNG")
     p.add_argument("-o", "--ra", default="tien_do.xlsx")
     a = p.parse_args()
 
@@ -164,7 +167,7 @@ def main():
     wb = Workbook()
     ws = wb.active
     ws.title = "Tiến độ"
-    tieu_de(ws, "TIẾN ĐỘ THI CÔNG", 9)
+    tieu_de(ws, a.tieu_de, 9)
     cot = ["Mã", "Công việc", "Số ngày", "Đi trước", "Bắt đầu", "Kết thúc", "Dự trữ (ngày)", "Găng", "Nhân công"]
     hang_tieu_de(ws, 3, cot + [ngay_lam[k * buoc].strftime("%d/%m") for k in range(so_o)],
                  [9, 42, 8, 16, 12, 12, 9, 7, 9] + [3.2 if buoc == 1 else 5.5] * so_o)
@@ -188,6 +191,18 @@ def main():
         for k in range(so_o):
             ws.cell(h, 10 + k, max(dem[k * buoc:(k + 1) * buoc])).alignment = Alignment(text_rotation=90)
         print(f"Nhân công cao nhất: {max(dem):g} người, ngày {ngay_lam[dem.index(max(dem))]:%d/%m/%Y}")
+        if a.toi_da_nguoi:
+            vuot = [t for t in range(tong) if dem[t] > a.toi_da_nguoi]
+            doan = []
+            for t in vuot:
+                if doan and t == doan[-1][1] + 1:
+                    doan[-1][1] = t
+                else:
+                    doan.append([t, t])
+            for x, y in doan:
+                print(f"  VƯỢT {a.toi_da_nguoi:g} người: {ngay_lam[x]:%d/%m/%Y} - {ngay_lam[y]:%d/%m/%Y}, cao nhất {max(dem[x:y + 1]):g}")
+            if not doan:
+                print(f"  Không ngày nào vượt {a.toi_da_nguoi:g} người")
     ws.freeze_panes = "C4"
     trang_in(ws)
     ws.print_area = f"A1:{get_column_letter(9 + so_o)}{4 + len(ma)}"
@@ -205,7 +220,8 @@ def main():
     if not nghi:
         print("CẢNH BÁO: chưa khai báo ngày nghỉ lễ, Tết (--nghi)")
     if a.han and cuoi > ngay(a.han):
-        print(f"CẢNH BÁO: chậm hạn hợp đồng {(cuoi - ngay(a.han)).days} ngày lịch, phải rút {sum(d > ngay(a.han) for d in ngay_lam)} ngày làm việc trên đường găng")
+        print(f"CẢNH BÁO: chậm hạn hợp đồng {(cuoi - ngay(a.han)).days} ngày lịch, phải rút ít nhất {sum(d > ngay(a.han) for d in ngay_lam)} ngày làm việc trên đường găng "
+              "(có thể nhiều hơn do chờ ngày lịch hoặc vướng Tết; sửa thời gian rồi chạy lại để kiểm)")
         som = khoi_cong_muon_nhat(viec, ngay(a.bat_dau), ngay(a.han), a.ngay_tuan, nghi)
         if som:
             print(f"  Giữ nguyên thời gian các việc thì phải khởi công muộn nhất {som:%d/%m/%Y}")

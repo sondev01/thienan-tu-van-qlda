@@ -12,10 +12,12 @@ description: Hỗ trợ kỹ sư QS của Đoàn Tư vấn Quản lý dự án k
 ## Dự báo chi phí cuối
 
 Hợp đồng đã ký + phát sinh duyệt + phát sinh chờ (theo xác suất) + rủi ro. Cập nhật hằng tháng, giải thích thay đổi so kỳ trước.
+Dùng so_thay_doi.py với --vai chu_dau_tu, cột kha_nang, --ngan-sach và --rui-ro.
 
 ## Đánh giá phát sinh, claim
 
 Có quyền theo hợp đồng không, thông báo đúng hạn không, nguyên nhân do ai, chứng từ, số tiền, ảnh hưởng tiến độ. Trả lời từng điểm; **công bằng cho cả hai bên**, không bác vì "ngân sách hết".
+Hợp đồng trọn gói: bản vẽ và phạm vi không đổi thì chênh lệch đo bóc là rủi ro nhà thầu, trừ khi hợp đồng nói khác. Kiểm điều khoản điều chỉnh, ai lập bảng khối lượng, thứ tự ưu tiên tài liệu, chỉ thị ngoài bản vẽ.
 
 ## Thanh toán
 
@@ -34,10 +36,12 @@ Khi người dùng có số liệu, lập tệp CSV đúng cột rồi chạy c�
 **Sổ thay đổi, phát sinh của dự án** (`scripts/so_thay_doi.py`)
 
 ```text
-python scripts/so_thay_doi.py thay_doi.csv --gia-hd 100000 --ngay 2027-01-11 -o thay_doi.xlsx
+python scripts/so_thay_doi.py thay_doi.csv --gia-hd 100000 --ngay 2027-01-11 --han-thong-bao 7 -o thay_doi.xlsx
+--han-thong-bao: số ngày lịch hợp đồng cho phép thông báo phát sinh. --vai chu_dau_tu khi làm cho chủ đầu tư, tư vấn quản lý dự án.
+--ngan-sach, --rui-ro: in dự báo giá trị cuối và so ngân sách.
 Cột: ma, noi_dung, nguon, ngay, gia_de_nghi, gia_duyet, chi_phi, so_ngay, trang_thai (moi/da_gui/duyet/tu_choi/loi_minh), da_lam (co/khong/mot_phan)
-     (tùy chọn: ngay_thong_bao: ngày đã gửi thông báo bằng văn bản cho chủ đầu tư)
-loi_minh: lỗi của nhà thầu, không đòi được; ghi để biết chi phí, không gửi đi.
+     (tùy chọn: ngay_thong_bao: ngày đã gửi thông báo bằng văn bản cho chủ đầu tư; kha_nang: % khả năng được duyệt, dùng cho dự báo cuối)
+loi_minh: lỗi của nhà thầu, không đòi được; ghi để biết chi phí. Với --vai chu_dau_tu: lỗi của nhà thầu hoặc tư vấn, xem quyền đòi lại.
 ```
 
 **Giá trị thu được (EVM) của một dự án theo kỳ và theo hạng mục, kèm đường cong S** (`scripts/evm.py`)

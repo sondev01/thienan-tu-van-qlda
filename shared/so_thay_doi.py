@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Sổ thay đổi, phát sinh của dự án.
 
-python so_thay_doi.py thay_doi.csv --gia-hd 100000 --ngay 2027-01-11 -o thay_doi.xlsx
+python so_thay_doi.py thay_doi.csv --gia-hd 100000 --ngay 2027-01-11 --han-thong-bao 7 -o thay_doi.xlsx
+--han-thong-bao: số ngày lịch hợp đồng cho phép thông báo phát sinh. --vai chu_dau_tu khi làm cho chủ đầu tư, tư vấn quản lý dự án.
+--ngan-sach, --rui-ro: in dự báo giá trị cuối và so ngân sách.
 Cột: ma, noi_dung, nguon, ngay, gia_de_nghi, gia_duyet, chi_phi, so_ngay, trang_thai (moi/da_gui/duyet/tu_choi/loi_minh), da_lam (co/khong/mot_phan)
-     (tùy chọn: ngay_thong_bao: ngày đã gửi thông báo bằng văn bản cho chủ đầu tư)
-loi_minh: lỗi của nhà thầu, không đòi được; ghi để biết chi phí, không gửi đi.
+     (tùy chọn: ngay_thong_bao: ngày đã gửi thông báo bằng văn bản cho chủ đầu tư; kha_nang: % khả năng được duyệt, dùng cho dự báo cuối)
+loi_minh: lỗi của nhà thầu, không đòi được; ghi để biết chi phí. Với --vai chu_dau_tu: lỗi của nhà thầu hoặc tư vấn, xem quyền đòi lại.
 """
 import argparse
 import datetime as dt
@@ -37,7 +39,12 @@ def main():
     p.add_argument("--han-thong-bao", type=int, help="số ngày lịch hợp đồng cho phép thông báo, kể từ ngày phát sinh")
     p.add_argument("--tran", type=float, help="trần chi phí đã làm mà chưa được duyệt")
     p.add_argument("-o", "--ra", default="thay_doi.xlsx")
+    p.add_argument("--vai", choices=["nha_thau", "chu_dau_tu"], default="nha_thau")
+    p.add_argument("--ngan-sach", type=float, help="ngân sách được duyệt, để so với dự báo cuối")
+    p.add_argument("--rui-ro", type=float, default=0, help="khoản rủi ro cộng vào dự báo cuối")
     a = p.parse_args()
+    if a.vai == "chu_dau_tu":
+        TEN["loi_minh"] = "Lỗi nhà thầu, tư vấn"
     if a.gia_hd <= 0:
         p.error("giá hợp đồng phải lớn hơn 0")
     moc, ds, cb, thieu_cp = ngay(a.ngay), [], [], 0
@@ -53,7 +60,7 @@ def main():
         x["tuoi"] = (moc - x["n"]).days
         ds.append(x)
         if tt in ("moi", "da_gui"):
-            if x["lam"]:
+            if x["lam"] and (a.vai == "nha_thau" or chu(d, "chi_phi")):
                 cb.append(f"{ma}: đã làm {'một phần ' if lam == 'mot_phan' else ''}khi chưa được duyệt, chi phí " + (f"{x['cp']:,.0f}" if chu(d, "chi_phi") else "CHƯA BIẾT"))
             if x["tuoi"] > a.cho_lau:
                 cb.append(f"{ma}: {'chưa gửi' if tt == 'moi' else 'chờ duyệt'} đã {x['tuoi']} ngày")
@@ -69,7 +76,10 @@ def main():
             thieu_cp += x["lam"] and not chu(d, "chi_phi")
             if not co_gia:
                 cb.append(f"{ma}: chưa có giá đề nghị")
-        if tt == "duyet" and x["d"] < x["cp"]:
+        x["kn"] = so(d, "kha_nang") if chu(d, "kha_nang") else None
+        if x["kn"] is not None and x["kn"] > 100:
+            raise LoiDuLieu(f"{ma}: kha_nang là phần trăm từ 0 đến 100")
+        if tt == "duyet" and chu(d, "chi_phi") and x["d"] < x["cp"]:
             cb.append(f"{ma}: giá duyệt thấp hơn chi phí {x['cp'] - x['d']:,.0f}")
     ds.sort(key=lambda x: (list(TEN).index(x["tt"]) if x["tt"] != "moi" or not x["lam"] else -1, -x["cp"]))
     k = tong_hop(ds)
@@ -93,7 +103,7 @@ def main():
     th = [("Giá hợp đồng gốc", a.gia_hd), ("Thay đổi đã duyệt", f'=SUMIFS({r("F")},{r("I")},"{TEN["duyet"]}")'),
           ("Giá hợp đồng hiện tại", f"=C{c + 3}+C{c + 4}"), ("Đang chờ, theo giá đề nghị", "=" + cho("E")),
           ("CHI PHÍ ĐÃ LÀM, CHƯA ĐƯỢC DUYỆT", "=" + cho("G", lam)), ("Đã làm nhưng bị từ chối", f'=SUMIFS({r("G")},{r("I")},"{TEN["tu_choi"]}"{lam})'),
-          ("Chi phí do lỗi của mình", f'=SUMIFS({r("G")},{r("I")},"{TEN["loi_minh"]}")'),
+          ("Chi phí do lỗi của " + ("mình" if a.vai == "nha_thau" else "nhà thầu, tư vấn"), f'=SUMIFS({r("G")},{r("I")},"{TEN["loi_minh"]}")'),
           ("Số ngày gia hạn đang chờ (cộng đơn thuần)", "=" + cho("H"))]
     for i, (t, v) in enumerate(th, c + 3):
         ghi_hang(ws, i, [None, t, v], {3: TIEN}, dam=True, nen=NEN_NHOM)
@@ -103,8 +113,17 @@ def main():
     print(f"  Giá hợp đồng: gốc {a.gia_hd:,.0f}, đã duyệt {k['duyet']:+,.0f}, hiện tại {a.gia_hd + k['duyet']:,.0f}")
     print(f"  Đang chờ duyệt {k['cho']:,.0f}; chi phí đã làm chưa được duyệt {k['treo']:,.0f}{f' + {thieu_cp} khoản chưa có số' if thieu_cp else ''}; đã làm bị từ chối {k['mat']:,.0f}; lỗi của mình {k['loi']:,.0f}")
     print(f"  Khi báo cáo cấp trên: giá hợp đồng là {a.gia_hd + k['duyet']:,.0f}, khoản đang chờ ghi riêng, không cộng vào")
+    cho = [x for x in ds if x["tt"] in ("moi", "da_gui")]
+    if a.ngan_sach is not None or any(x["kn"] is not None for x in cho):
+        ky = sum(x["dn"] * (100 if x["kn"] is None else x["kn"]) / 100 for x in cho)
+        cuoi = a.gia_hd + k["duyet"] + ky + a.rui_ro
+        ghi_hang(ws, c + 11, [None, f"Dự báo giá trị cuối (đã duyệt {a.gia_hd + k['duyet']:,.0f} + chờ theo khả năng {ky:,.0f} + rủi ro {a.rui_ro:,.0f})", cuoi], {3: TIEN}, dam=True)
+        if a.ngan_sach is not None:
+            ghi_hang(ws, c + 12, [None, "Ngân sách được duyệt trừ dự báo (âm là vượt)", f"={a.ngan_sach!r}-C{c + 11}"], {3: TIEN}, dam=True)
+        print(f"  Dự báo giá trị cuối: {cuoi:,.0f} = hiện tại {a.gia_hd + k['duyet']:,.0f} + đang chờ theo khả năng {ky:,.0f} + rủi ro {a.rui_ro:,.0f}"
+              + (f"; so ngân sách {a.ngan_sach:,.0f}: {'VƯỢT' if cuoi > a.ngan_sach else 'còn'} {abs(cuoi - a.ngan_sach):,.0f}" if a.ngan_sach is not None else ""))
     print(f"  Gia hạn đang chờ: {k['ngay_cho']:g} ngày cộng đơn thuần (các sự kiện có thể trùng nhau, phải phân tích đường găng)")
-    ghi_canh_bao(ws, c + 12, cb, 2)
+    ghi_canh_bao(ws, c + 14, cb, 2)
     luu(wb, a.ra)
 
 

@@ -39,14 +39,21 @@ Khi người dùng có số liệu, lập tệp CSV đúng cột rồi chạy c�
 
 ```text
 python scripts/theo_doi_han.py ho_so.csv --ngay 2027-01-11 --truoc 15 -o theo_doi_han.xlsx
-Cột: ma, noi_dung, nguoi, han, trang_thai (chua/dang/cho_ben_ngoai/xong)   (tùy chọn: nhom, vuong_mac, buoc_tiep)
+Cột: ma, noi_dung, nguoi, han, trang_thai (chua/dang/cho_ben_ngoai/xong/con_han)
+Tùy chọn: nhom, vuong_mac, buoc_tiep
+          muc_do     nguy_hiem (nguy hiểm tính mạng: luôn xếp đầu), cao (hạn tòa, thuế, bảo lãnh...), thuong
+          bao_truoc  số ngày phải làm trước hạn (nộp gia hạn, báo chấm dứt): công cụ xếp theo hạn trừ số ngày này
+          can_truoc  ngày công việc cần kết quả; hạn muộn hơn ngày này thì báo và xếp theo ngày sớm hơn
+          phu_thuoc  mã việc phải xong trước; hạn sớm hơn việc đó thì báo sai trình tự
+con_han = giấy tờ còn hiệu lực, chỉ theo dõi. Ngày làm việc phải đổi ra ngày cụ thể trước khi nhập.
 han để trống: đưa vào danh sách chưa có hạn, không tự đặt hạn.
 ```
 
 **Tính tiến độ theo phương pháp đường găng (CPM), xuất Excel có sơ đồ ngang** (`scripts/tien_do_cpm.py`)
 
 ```text
-python scripts/tien_do_cpm.py cong_viec.csv --bat-dau 2027-01-04 --ngay-tuan 6 --nghi le.txt -o tien_do.xlsx
+python scripts/tien_do_cpm.py cong_viec.csv --bat-dau 2027-01-04 --ngay-tuan 6 --nghi le.txt --han 2027-06-30 --toi-da-nguoi 40 -o tien_do.xlsx
+--han: ngày hoàn thành theo hợp đồng, công cụ báo trễ, số ngày phải rút, ngày khởi công muộn nhất. --toi-da-nguoi: báo các ngày vượt số người.
 Cột: ma, ten, thoi_gian, truoc   (tùy chọn: nhan_cong)
   thoi_gian: số ngày LÀM VIỆC; 0 là mốc.
   truoc: các việc đi trước, cách nhau dấu chấm phẩy: A;B FS+2;C SS+3;D FF-1  (mặc định FS)
